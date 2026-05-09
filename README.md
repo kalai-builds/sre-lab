@@ -171,20 +171,3 @@ See [`docs/SLOs.md`](docs/SLOs.md) for the conceptual framework.
 
 ---
 
-## Roadmap
-
-- [ ] Add a second service (`auth-service`) with a dependency call from payment-service
-- [ ] Add error-budget burn-down panel
-- [ ] Add OpenTelemetry tracing with Tempo
-- [ ] Add a Loki sidecar for log correlation
-- [ ] Convert to Helm chart for Kubernetes deployment
-- [ ] Add a "gameday" script that randomly injects different failure modes
-
----
-
-## Why I built this
-
-To get hands-on with the SLO / error-budget pattern at the level a senior SRE
-operates it inside a regulated bank — instrumentation, multi-window burn-rate
-alerts, dashboard auto-provisioning, and the closing-the-loop discipline of
-runbook linkage. Same architecture as the real thing, scaled down to a laptop.
