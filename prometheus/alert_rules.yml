@@ -1,0 +1,64 @@
+# SLO alert rules using multi-window multi-burn-rate pattern (Google SRE).
+#
+# Tier-0 SLO targets for payment-service:
+#   - p99 latency < 200ms
+#   - error rate < 1%
+#   - availability > 99.9%
+#
+# Two windows must both breach for an alert to fire. This combination
+# gives both fast response on real spikes AND low false-positive rate.
+
+groups:
+  - name: latency_slo
+    rules:
+      - alert: HighLatencyP99FastBurn
+        expr: |
+          (
+            histogram_quantile(0.99,
+              sum by (le, service) (rate(http_request_duration_seconds_bucket[5m]))
+            ) > 0.2
+          )
+          and
+          (
+            histogram_quantile(0.99,
+              sum by (le, service) (rate(http_request_duration_seconds_bucket[1h]))
+            ) > 0.2
+          )
+        for: 2m
+        labels:
+          severity: page
+          tier: tier-0
+          slo: latency
+        annotations:
+          summary: "p99 latency on {{ $labels.service }} breaches 200ms SLO"
+          description: |
+            Service {{ $labels.service }} has p99 latency above 200ms over both
+            5m and 1h windows. Fast burn — page on-call.
+          runbook_url: "https://github.com/yourname/sre-lab/blob/main/runbooks/high-latency.md"
+
+  - name: error_rate_slo
+    rules:
+      - alert: HighErrorRateFastBurn
+        expr: |
+          (
+            sum by (service) (rate(http_requests_total{status=~"5.."}[5m]))
+            /
+            sum by (service) (rate(http_requests_total[5m]))
+          ) > 0.01
+          and
+          (
+            sum by (service) (rate(http_requests_total{status=~"5.."}[1h]))
+            /
+            sum by (service) (rate(http_requests_total[1h]))
+          ) > 0.01
+        for: 2m
+        labels:
+          severity: page
+          tier: tier-0
+          slo: error_rate
+        annotations:
+          summary: "5xx error rate on {{ $labels.service }} breaches 1% SLO"
+          description: |
+            Service {{ $labels.service }} has 5xx error rate above 1% over both
+            5m and 1h windows. Fast burn — page on-call.
+          runbook_url: "https://github.com/yourname/sre-lab/blob/main/runbooks/high-error-rate.md"
